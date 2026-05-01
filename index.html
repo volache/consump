@@ -13578,7 +13578,14 @@
 
                 if (error) throw error;
 
-                this.reportData = data;
+                // 依照物品排序的序號來顯示
+                const itemSortMap = new Map(this.items.map(i => [i.id, i.sort_order ?? 9999]));
+                this.reportData = data.sort((a, b) => {
+                    const sortA = itemSortMap.get(a.item_id) ?? 9999;
+                    const sortB = itemSortMap.get(b.item_id) ?? 9999;
+                    if (sortA !== sortB) return sortA - sortB;
+                    return (a.item_name || '').localeCompare(b.item_name || '', 'zh-Hant');
+                });
 
             } catch (error) {
                 this.showToast('生成報表失敗', error.message, 'error');
@@ -14228,7 +14235,15 @@
         filteredItemsForSmartSearch() {
             if (!this.items || !this.priceOverviewSearchKeyword) return [];
             const keyword = this.priceOverviewSearchKeyword.toLowerCase();
-            return this.items.filter(i => i.is_enabled && i.name.toLowerCase().includes(keyword)).slice(0, 10);
+            return this.items
+                .filter(i => i.is_enabled && i.name.toLowerCase().includes(keyword))
+                .sort((a, b) => {
+                    const sortA = a.sort_order ?? 9999;
+                    const sortB = b.sort_order ?? 9999;
+                    if (sortA !== sortB) return sortA - sortB;
+                    return a.name.localeCompare(b.name, 'zh-Hant');
+                })
+                .slice(0, 10);
         },
         filteredItemsForPriceOverview() {
             if (!this.items) return [];
@@ -14238,7 +14253,12 @@
                 filtered = filtered.filter(item => item.category_id === this.priceOverviewFilters.categoryId);
             }
 
-            return filtered.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
+            return filtered.sort((a, b) => {
+                const sortA = a.sort_order ?? 9999;
+                const sortB = b.sort_order ?? 9999;
+                if (sortA !== sortB) return sortA - sortB;
+                return a.name.localeCompare(b.name, 'zh-Hant');
+            });
         },
     };
 
